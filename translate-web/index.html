@@ -71,7 +71,7 @@
             <button type="button" class="lang-tab" data-lang="en" role="tab" aria-selected="false">Tiếng Anh</button>
             <button type="button" class="lang-tab" data-lang="zh-CN" role="tab" aria-selected="false">Tiếng Trung</button>
           </div>
-          <button type="button" id="sourceDropdownBtn" class="dropdown-btn" title="Tất cả ngôn ngữ nguồn" aria-label="Mở danh sách ngôn ngữ nguồn" aria-haspopup="dialog">
+          <button type="button" id="sourceDropdownBtn" class="dropdown-btn" data-i18n-title="lang.allSource" data-i18n-aria-label="lang.allSource" title="Tất cả ngôn ngữ nguồn" aria-label="Tất cả ngôn ngữ nguồn" aria-haspopup="dialog">
             <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
               <path d="M7 10l5 5 5-5z"/>
             </svg>
@@ -79,7 +79,7 @@
         </div>
 
         <div class="swap-section">
-          <button type="button" id="swapBtn" class="icon-btn swap-btn" title="Chuyển đổi ngôn ngữ" aria-label="Chuyển đổi ngôn ngữ">
+          <button type="button" id="swapBtn" class="icon-btn swap-btn" data-i18n-title="panel.swapBtn" data-i18n-aria-label="panel.swapBtn" title="Chuyển đổi ngôn ngữ" aria-label="Chuyển đổi ngôn ngữ">
             <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true">
               <path d="M6.99 11L3 15l3.99 4v-3H14v-2H6.99v-3zM21 9l-3.99-4v3H10v2h7.01v3L21 9z"/>
             </svg>
@@ -93,7 +93,7 @@
             <button type="button" class="lang-tab" data-lang="zh-CN" role="tab" aria-selected="false">Tiếng Trung</button>
             <button type="button" class="lang-tab" data-lang="ja" role="tab" aria-selected="false">Tiếng Nhật</button>
           </div>
-          <button type="button" id="targetDropdownBtn" class="dropdown-btn" title="Tất cả ngôn ngữ đích" aria-label="Mở danh sách ngôn ngữ đích" aria-haspopup="dialog">
+          <button type="button" id="targetDropdownBtn" class="dropdown-btn" data-i18n-title="lang.allTarget" data-i18n-aria-label="lang.allTarget" title="Tất cả ngôn ngữ đích" aria-label="Tất cả ngôn ngữ đích" aria-haspopup="dialog">
             <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
               <path d="M7 10l5 5 5-5z"/>
             </svg>
@@ -120,24 +120,24 @@
             <div class="footer-actions-left">
               <button type="button" id="translateBtn" class="translate-phrase-btn"><span class="translate-btn-label" data-i18n="panel.translateBtn">Translate phrase</span> <span aria-hidden="true">→</span></button>
               <input type="file" id="imageUploadInput" accept="image/*" class="hidden" aria-hidden="true">
-              <button type="button" id="uploadImageBtn" class="icon-btn" title="Tải ảnh lên nhận diện chữ (OCR)" aria-label="Tải ảnh lên nhận diện chữ (OCR)">
+              <button type="button" id="uploadImageBtn" class="icon-btn" data-i18n-title="panel.ocrBtn" data-i18n-aria-label="panel.ocrBtn" title="Tải ảnh lên nhận diện chữ (OCR)" aria-label="Tải ảnh lên nhận diện chữ (OCR)">
                 <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
                   <path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z"/>
                 </svg>
               </button>
-              <button type="button" id="sourceListenBtn" class="icon-btn" title="Nghe phát âm" aria-label="Nghe phát âm">
+              <button type="button" id="sourceListenBtn" class="icon-btn" data-i18n-title="panel.listenSourceBtn" data-i18n-aria-label="panel.listenSourceBtn" title="Nghe phát âm" aria-label="Nghe phát âm">
                 <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true">
                   <path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/>
                 </svg>
               </button>
-              <button type="button" id="recordVoiceBtn" class="icon-btn" title="Ghi âm giọng nói" aria-label="Ghi âm giọng nói" aria-pressed="false">
+              <button type="button" id="recordVoiceBtn" class="icon-btn" data-i18n-title="panel.micBtn" data-i18n-aria-label="panel.micBtn" title="Ghi âm giọng nói" aria-label="Ghi âm giọng nói" aria-pressed="false">
                 <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
                   <path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.3-3c0 3-2.54 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c3.28-.48 6-3.3 6-6.72h-1.7z"/>
                 </svg>
               </button>
             </div>
             <div class="footer-actions-right">
-              <button type="button" id="clearBtn" class="clear-phrase-btn" title="Xóa văn bản" data-i18n="panel.clearBtn">Clear</button>
+              <button type="button" id="clearBtn" class="clear-phrase-btn" data-i18n-title="panel.clearTitle" title="Xóa văn bản" data-i18n="panel.clearBtn">Clear</button>
               <span id="charCount" class="char-count" aria-live="polite">0 / 5.000</span>
             </div>
           </div>
@@ -166,14 +166,14 @@
           </div>
           <div class="panel-footer target-footer">
             <div class="footer-actions-left">
-              <button type="button" id="targetListenBtn" class="icon-btn" title="Nghe bản dịch" aria-label="Nghe bản dịch">
+              <button type="button" id="targetListenBtn" class="icon-btn" data-i18n-title="panel.listenTargetBtn" data-i18n-aria-label="panel.listenTargetBtn" title="Nghe bản dịch" aria-label="Nghe bản dịch">
                 <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true">
                   <path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/>
                 </svg>
               </button>
             </div>
             <div class="footer-actions-right">
-              <button type="button" id="starBtn" class="icon-btn star-btn" title="Lưu bản dịch" aria-label="Lưu bản dịch">
+              <button type="button" id="starBtn" class="icon-btn star-btn" data-i18n-title="panel.starBtn" data-i18n-aria-label="panel.starBtn" title="Lưu bản dịch" aria-label="Lưu bản dịch">
                 <svg class="star-icon-outline" viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true">
                   <path d="M22 9.24l-7.19-.62L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21 12 17.27 18.18 21l-1.63-7.03L22 9.24zM12 15.4l-3.76 2.27 1-4.28-3.32-2.88 4.38-.38L12 6.1l1.71 4.04 4.38.38-3.32 2.88 1 4.28M12 15.4z"/>
                 </svg>
@@ -181,7 +181,7 @@
                   <path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/>
                 </svg>
               </button>
-              <button type="button" id="copyBtn" class="icon-btn copy-btn" title="Sao chép bản dịch" aria-label="Sao chép bản dịch">
+              <button type="button" id="copyBtn" class="icon-btn copy-btn" data-i18n-title="panel.copyBtn" data-i18n-aria-label="panel.copyBtn" title="Sao chép bản dịch" aria-label="Sao chép bản dịch">
                 <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true">
                   <path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/>
                 </svg>
@@ -223,7 +223,8 @@
       <a class="footer-link" href="../Thân_Đức_Tiến_075207010355/index.html">Thân Đức Tiến</a>
       <a class="footer-link" href="../Ngô Khánh Nguyên/index.html">Ngô Khánh Nguyên</a>
       <a class="footer-link" href="../hieu'/index.html">Vũ Trung Hiếu</a>
-      <a class="footer-link" href="../LeHuy/index.html">Lê Huy</a>
+      <a class="footer-link" href="../LeHuy/index.html">Lê Gia Huy</a>
+      <a class="footer-link" href="../portfolio_2_0_quay/portfolio_2_0/index.html">Nguyễn Toàn Quốc</a>
     </nav>
   </footer>
 
@@ -239,12 +240,12 @@
             type="text"
             id="languageSearch"
             class="modal-search-input"
-            placeholder="Tìm kiếm ngôn ngữ..."
+            placeholder="Tìm kiếm ngôn ngữ..." data-i18n-placeholder="lang.searchPlaceholder"
             autocomplete="off"
             aria-label="Tìm kiếm ngôn ngữ"
           >
         </div>
-        <button type="button" id="modalCloseBtn" class="icon-btn close-btn" title="Đóng" aria-label="Đóng bảng chọn ngôn ngữ">
+        <button type="button" id="modalCloseBtn" class="icon-btn close-btn" data-i18n-title="panel.closeBtn" data-i18n-aria-label="panel.closeBtn" title="Đóng" aria-label="Đóng">
           <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true">
             <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/>
           </svg>
@@ -263,7 +264,7 @@
     <div class="drawer-container">
       <header class="drawer-header">
         <h2 id="historyDrawerTitle" class="drawer-title" data-i18n="history.title">Lịch sử dịch</h2>
-        <button type="button" id="historyCloseBtn" class="icon-btn" title="Đóng" aria-label="Đóng lịch sử">
+        <button type="button" id="historyCloseBtn" class="icon-btn" data-i18n-title="panel.closeBtn" data-i18n-aria-label="panel.closeBtn" title="Đóng" aria-label="Đóng">
           <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true">
             <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/>
           </svg>
@@ -279,7 +280,7 @@
         </div>
       </div>
       <footer class="drawer-footer">
-        <button type="button" id="clearHistoryBtn" class="clear-history-btn" title="Xóa toàn bộ lịch sử">
+        <button type="button" id="clearHistoryBtn" class="clear-history-btn" data-i18n-title="history.clearAll" title="Xóa toàn bộ lịch sử">
           <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
             <path d="M15 16h4v2h-4zm0-8h7v2h-7zm0 4h6v2h-6zM3 18c0 1.1.9 2 2 2h6c1.1 0 2-.9 2-2V8H3v10zM14 5h-3l-1-1H6L5 5H2v2h12z"/>
           </svg>
@@ -294,7 +295,7 @@
     <div class="modal-container flashcards-modal-container">
       <header class="modal-header flashcards-header">
         <h2 id="flashcardsModalTitle" class="flashcards-title" data-i18n="flashcards.title">Flashcards</h2>
-        <button type="button" id="flashcardsCloseBtn" class="icon-btn close-btn" title="Đóng" aria-label="Đóng thẻ ghi nhớ">
+        <button type="button" id="flashcardsCloseBtn" class="icon-btn close-btn" data-i18n-title="panel.closeBtn" data-i18n-aria-label="panel.closeBtn" title="Đóng" aria-label="Đóng">
           <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true">
             <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/>
           </svg>
@@ -308,13 +309,13 @@
 
   <script src="js/languages.js?v=10" defer></script>
   <script src="js/translator.js?v=10" defer></script>
-  <script src="js/i18n.js?v=11" defer></script>
-  <script src="js/auth.js?v=12" defer></script>
-  <script src="js/dictionary.js?v=13" defer></script>
+  <script src="js/i18n.js?v=16" defer></script>
+  <script src="js/auth.js?v=16" defer></script>
+  <script src="js/dictionary.js?v=16" defer></script>
   <script src="js/stt.js?v=15" defer></script>
   <script src="js/recorder.js?v=15" defer></script>
-  <script src="js/flashcards.js?v=10" defer></script>
+  <script src="js/flashcards.js?v=16" defer></script>
   <script src="js/ocr.js?v=10" defer></script>
-  <script src="js/app.js?v=15" defer></script>
+  <script src="js/app.js?v=16" defer></script>
 </body>
 </html>

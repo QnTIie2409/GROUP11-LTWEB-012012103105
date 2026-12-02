@@ -253,17 +253,21 @@
 
     if (loginBtn) {
       loginBtn.disabled = loading;
-      loginBtn.textContent = loading ? 'Đang đăng nhập...' : 'Đăng nhập';
+      loginBtn.textContent = loading
+        ? getI18nText('auth.loggingIn', 'Đang đăng nhập...')
+        : getI18nText('auth.submitLogin', 'Đăng nhập');
     }
     if (regBtn) {
       regBtn.disabled = loading;
-      regBtn.textContent = loading ? 'Đang tạo tài khoản...' : 'Đăng ký';
+      regBtn.textContent = loading
+        ? getI18nText('auth.registering', 'Đang tạo tài khoản...')
+        : getI18nText('auth.submitRegister', 'Đăng ký');
     }
     if (googleBtn) {
       googleBtn.disabled = loading;
       if (!loading) {
         const labelEl = googleBtn.querySelector('.auth-google-btn-label');
-        if (labelEl) labelEl.textContent = 'Tiếp tục với Google';
+        if (labelEl) labelEl.textContent = getI18nText('auth.continueGoogle', 'Tiếp tục với Google');
       }
     }
     tabBtns.forEach((btn) => {
@@ -299,7 +303,9 @@
       regForm.hidden = isLogin;
     }
     if (titleEl) {
-      titleEl.textContent = isLogin ? 'Đăng nhập' : 'Đăng ký tài khoản';
+      titleEl.textContent = isLogin
+        ? getI18nText('auth.loginTitle', 'Đăng nhập')
+        : getI18nText('auth.registerTitle', 'Đăng ký tài khoản');
     }
 
     setModalError('');
@@ -348,9 +354,9 @@
         try {
           if (global.navigator && global.navigator.clipboard && typeof global.navigator.clipboard.writeText === 'function') {
             await global.navigator.clipboard.writeText(redirectUri);
-            copyBtn.textContent = 'Đã chép';
+            copyBtn.textContent = getI18nText('auth.copied', 'Đã chép');
             setTimeout(() => {
-              if (copyBtn.isConnected) copyBtn.textContent = 'Sao chép';
+              if (copyBtn.isConnected) copyBtn.textContent = getI18nText('auth.copy', 'Sao chép');
             }, 2000);
           }
         } catch (_) {}
@@ -367,13 +373,13 @@
       slotEl.hidden = true;
       slotEl.innerHTML = '';
     }
-    setGoogleBtnState(false, 'Tiếp tục với Google');
+    setGoogleBtnState(false, getI18nText('auth.continueGoogle', 'Tiếp tục với Google'));
   }
 
   async function triggerGisFallback() {
     if (!state.modalEl || !state.googleClientId) return;
     const slotEl = state.modalEl.querySelector('.auth-google-slot');
-    setGoogleBtnState(true, 'Đang tải Google Sign-In...');
+    setGoogleBtnState(true, getI18nText('auth.loadingGoogle', 'Đang tải Google Sign-In...'));
 
     try {
       await loadGsiScript();
@@ -457,8 +463,8 @@
       '<div class="modal-backdrop" data-auth-backdrop></div>' +
       '<div class="modal-container auth-modal-container">' +
         '<header class="modal-header auth-modal-header">' +
-          '<h2 id="authModalTitle" class="auth-modal-title">Đăng nhập</h2>' +
-          '<button type="button" class="icon-btn close-btn auth-modal-close" title="Đóng" aria-label="Đóng hộp thoại đăng nhập">' +
+          '<h2 id="authModalTitle" class="auth-modal-title">' + escapeHtml(getI18nText('auth.loginTitle', 'Đăng nhập')) + '</h2>' +
+          '<button type="button" class="icon-btn close-btn auth-modal-close" data-i18n-title="panel.closeBtn" data-i18n-aria-label="panel.closeBtn" title="' + escapeHtml(getI18nText('panel.closeBtn', 'Đóng')) + '" aria-label="' + escapeHtml(getI18nText('panel.closeBtn', 'Đóng')) + '">' +
             '<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true">' +
               '<path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/>' +
             '</svg>' +
@@ -474,45 +480,45 @@
                 '<path fill="#FBBC05" d="M5.27 14.3c-.24-.71-.38-1.47-.38-2.3s.14-1.59.38-2.3V6.6H1.28C.47 8.21 0 10.05 0 12s.47 3.79 1.28 5.4l3.99-3.1z"/>' +
                 '<path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3.01c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.79-2.11-6.73-4.96H1.28v3.12C3.26 21.31 7.31 24 12 24z"/>' +
               '</svg>' +
-              '<span class="auth-google-btn-label">Tiếp tục với Google</span>' +
+              '<span class="auth-google-btn-label" data-i18n="auth.continueGoogle">' + escapeHtml(getI18nText('auth.continueGoogle', 'Tiếp tục với Google')) + '</span>' +
             '</button>' +
-            '<div class="auth-google-slot hidden" aria-label="Đăng nhập với Google" hidden></div>' +
+            '<div class="auth-google-slot hidden" aria-label="Google Sign-In" hidden></div>' +
             '<div class="auth-setup-note hidden" role="status" aria-live="polite" hidden></div>' +
           '</div>' +
-          '<div class="auth-divider"><span>hoặc tiếp tục bằng email</span></div>' +
-          '<div class="auth-tabs" role="tablist" aria-label="Chế độ tài khoản">' +
-            '<button type="button" id="authTabLogin" class="auth-tab active" data-auth-tab="login" role="tab" aria-selected="true" aria-controls="authLoginForm">Đăng nhập</button>' +
-            '<button type="button" id="authTabRegister" class="auth-tab" data-auth-tab="register" role="tab" aria-selected="false" aria-controls="authRegisterForm">Đăng ký</button>' +
+          '<div class="auth-divider"><span data-i18n="auth.orEmail">' + escapeHtml(getI18nText('auth.orEmail', 'hoặc tiếp tục bằng email')) + '</span></div>' +
+          '<div class="auth-tabs" role="tablist">' +
+            '<button type="button" id="authTabLogin" class="auth-tab active" data-auth-tab="login" data-i18n="auth.tabLogin" role="tab" aria-selected="true" aria-controls="authLoginForm">' + escapeHtml(getI18nText('auth.tabLogin', 'Đăng nhập')) + '</button>' +
+            '<button type="button" id="authTabRegister" class="auth-tab" data-auth-tab="register" data-i18n="auth.tabRegister" role="tab" aria-selected="false" aria-controls="authRegisterForm">' + escapeHtml(getI18nText('auth.tabRegister', 'Đăng ký')) + '</button>' +
           '</div>' +
           '<form id="authLoginForm" class="auth-form" data-auth-form="login" novalidate>' +
             '<div class="auth-field">' +
-              '<label class="auth-label" for="authLoginEmail">Email</label>' +
+              '<label class="auth-label" for="authLoginEmail" data-i18n="auth.email">' + escapeHtml(getI18nText('auth.email', 'Email')) + '</label>' +
               '<input type="email" id="authLoginEmail" class="auth-input" autocomplete="email" placeholder="you@example.com" required>' +
             '</div>' +
             '<div class="auth-field">' +
-              '<label class="auth-label" for="authLoginPassword">Mật khẩu</label>' +
-              '<input type="password" id="authLoginPassword" class="auth-input" autocomplete="current-password" placeholder="Nhập mật khẩu" required>' +
+              '<label class="auth-label" for="authLoginPassword" data-i18n="auth.password">' + escapeHtml(getI18nText('auth.password', 'Mật khẩu')) + '</label>' +
+              '<input type="password" id="authLoginPassword" class="auth-input" autocomplete="current-password" data-i18n-placeholder="auth.passwordPlaceholder" placeholder="' + escapeHtml(getI18nText('auth.passwordPlaceholder', 'Nhập mật khẩu')) + '" required>' +
             '</div>' +
-            '<button type="submit" class="auth-submit-btn" data-auth-submit="login">Đăng nhập</button>' +
+            '<button type="submit" class="auth-submit-btn" data-auth-submit="login" data-i18n="auth.submitLogin">' + escapeHtml(getI18nText('auth.submitLogin', 'Đăng nhập')) + '</button>' +
           '</form>' +
           '<form id="authRegisterForm" class="auth-form hidden" data-auth-form="register" novalidate hidden>' +
             '<div class="auth-field">' +
-              '<label class="auth-label" for="authRegisterName">Tên hiển thị</label>' +
-              '<input type="text" id="authRegisterName" class="auth-input" autocomplete="name" maxlength="100" placeholder="Ví dụ: Minh Anh (không bắt buộc)">' +
+              '<label class="auth-label" for="authRegisterName" data-i18n="auth.displayName">' + escapeHtml(getI18nText('auth.displayName', 'Tên hiển thị')) + '</label>' +
+              '<input type="text" id="authRegisterName" class="auth-input" autocomplete="name" maxlength="100" data-i18n-placeholder="auth.displayNamePlaceholder" placeholder="' + escapeHtml(getI18nText('auth.displayNamePlaceholder', 'Ví dụ: Minh Anh (không bắt buộc)')) + '">' +
             '</div>' +
             '<div class="auth-field">' +
-              '<label class="auth-label" for="authRegisterEmail">Email</label>' +
+              '<label class="auth-label" for="authRegisterEmail" data-i18n="auth.email">' + escapeHtml(getI18nText('auth.email', 'Email')) + '</label>' +
               '<input type="email" id="authRegisterEmail" class="auth-input" autocomplete="email" placeholder="you@example.com" required>' +
             '</div>' +
             '<div class="auth-field">' +
-              '<label class="auth-label" for="authRegisterPassword">Mật khẩu</label>' +
-              '<input type="password" id="authRegisterPassword" class="auth-input" autocomplete="new-password" minlength="6" placeholder="Ít nhất 6 ký tự" required>' +
+              '<label class="auth-label" for="authRegisterPassword" data-i18n="auth.password">' + escapeHtml(getI18nText('auth.password', 'Mật khẩu')) + '</label>' +
+              '<input type="password" id="authRegisterPassword" class="auth-input" autocomplete="new-password" minlength="6" data-i18n-placeholder="auth.passwordMinPlaceholder" placeholder="' + escapeHtml(getI18nText('auth.passwordMinPlaceholder', 'Ít nhất 6 ký tự')) + '" required>' +
             '</div>' +
             '<div class="auth-field">' +
-              '<label class="auth-label" for="authRegisterConfirm">Xác nhận mật khẩu</label>' +
-              '<input type="password" id="authRegisterConfirm" class="auth-input" autocomplete="new-password" minlength="6" placeholder="Nhập lại mật khẩu" required>' +
+              '<label class="auth-label" for="authRegisterConfirm" data-i18n="auth.confirmPassword">' + escapeHtml(getI18nText('auth.confirmPassword', 'Xác nhận mật khẩu')) + '</label>' +
+              '<input type="password" id="authRegisterConfirm" class="auth-input" autocomplete="new-password" minlength="6" data-i18n-placeholder="auth.confirmPasswordPlaceholder" placeholder="' + escapeHtml(getI18nText('auth.confirmPasswordPlaceholder', 'Nhập lại mật khẩu')) + '" required>' +
             '</div>' +
-            '<button type="submit" class="auth-submit-btn" data-auth-submit="register">Đăng ký</button>' +
+            '<button type="submit" class="auth-submit-btn" data-auth-submit="register" data-i18n="auth.submitRegister">' + escapeHtml(getI18nText('auth.submitRegister', 'Đăng ký')) + '</button>' +
           '</form>' +
         '</div>' +
       '</div>';
@@ -869,7 +875,20 @@
 
       if (!state.i18nSubscribed && global.LingoI18n && typeof global.LingoI18n.onChange === 'function') {
         state.i18nSubscribed = true;
-        global.LingoI18n.onChange(() => render());
+        global.LingoI18n.onChange(() => {
+          render();
+          if (state.modalEl) {
+            const titleEl = state.modalEl.querySelector('#authModalTitle');
+            if (titleEl) {
+              titleEl.textContent = state.mode === 'register'
+                ? getI18nText('auth.registerTitle', 'Đăng ký tài khoản')
+                : getI18nText('auth.loginTitle', 'Đăng nhập');
+            }
+            if (!state.busy) {
+              setSubmitLoading(false);
+            }
+          }
+        });
       }
 
       const authError = consumeAuthErrorFromUrl();

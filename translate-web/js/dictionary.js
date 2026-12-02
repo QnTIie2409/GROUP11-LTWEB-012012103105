@@ -6,6 +6,16 @@
 
   const DICTIONARY_API_URL = 'api/dictionary.php';
 
+  function t(key, fallback, params) {
+    if (global.LingoI18n && typeof global.LingoI18n.t === 'function') {
+      return global.LingoI18n.t(key, fallback, params);
+    }
+    if (params && typeof fallback === 'string') {
+      return fallback.replace(/\{([a-zA-Z0-9_]+)\}/g, (m, k) => (Object.prototype.hasOwnProperty.call(params, k) ? String(params[k]) : m));
+    }
+    return fallback !== undefined ? fallback : key;
+  }
+
   function escapeHtml(str) {
     if (str === null || str === undefined) return '';
     return String(str)
@@ -24,7 +34,11 @@
     onClear: null,
     abortController: null,
     requestSeq: 0,
-    lastQueryKey: ''
+    lastQueryKey: '',
+    lastEntryData: null,
+    lastEntryWord: '',
+    lastEntryLang: '',
+    i18nBound: false
   };
 
   function abortPending() {
@@ -38,27 +52,30 @@
 
   function renderIdle() {
     if (!state.containerEl) return;
+    state.lastEntryData = null;
     state.containerEl.setAttribute('aria-busy', 'false');
     state.containerEl.innerHTML =
       '<div class="dictionary-card dictionary-idle">' +
-        '<p class="dictionary-idle-text">Nhập hoặc chọn một từ ở trên để xem nghĩa, phiên âm, ví dụ và từ đồng nghĩa...</p>' +
+        '<p class="dictionary-idle-text" data-i18n="dict.idle">' + escapeHtml(t('dict.idle', 'Nhập hoặc chọn một từ ở trên để xem nghĩa, phiên âm, ví dụ và từ đồng nghĩa...')) + '</p>' +
       '</div>';
   }
 
   function renderLoading(word) {
     if (!state.containerEl) return;
+    state.lastEntryData = null;
     state.containerEl.setAttribute('aria-busy', 'true');
     state.containerEl.innerHTML =
       '<div class="dictionary-card dictionary-loading" role="status" aria-live="polite">' +
         '<span class="dictionary-spinner" aria-hidden="true"></span>' +
-        '<span>Looking up <strong>' + escapeHtml(word) + '</strong>…</span>' +
+        '<span>' + escapeHtml(t('dict.lookingUp', 'Đang tra cứu {word}…', { word })) + '</span>' +
       '</div>';
   }
 
   function renderEmpty(word, message) {
     if (!state.containerEl) return;
+    state.lastEntryData = null;
     state.containerEl.setAttribute('aria-busy', 'false');
-    const detail = message || ('No dictionary entry found for "' + word + '".');
+    const detail = message || t('dict.empty', 'Không tìm thấy mục từ điển cho "{word}".', { word });
     state.containerEl.innerHTML =
       '<div class="dictionary-card dictionary-empty" role="status">' +
         '<p>' + escapeHtml(detail) + '</p>' +
@@ -67,8 +84,9 @@
 
   function renderError(message) {
     if (!state.containerEl) return;
+    state.lastEntryData = null;
     state.containerEl.setAttribute('aria-busy', 'false');
-    const detail = message || 'Dictionary lookup is temporarily unavailable. Translation still works normally.';
+    const detail = message || t('dict.error', 'Tra từ điển tạm thời không khả dụng. Tính năng dịch vẫn hoạt động bình thường.');
     state.containerEl.innerHTML =
       '<div class="dictionary-card dictionary-error" role="alert">' +
         '<p>' + escapeHtml(detail) + '</p>' +
@@ -146,7 +164,7 @@
 
     const synonymsHtml = uniqueSynonyms.length > 0
       ? '<div class="dict-synonyms-section">' +
-          '<span class="dict-section-label">Synonyms &amp; related</span>' +
+          '<span class="dict-section-label">' + escapeHtml(t('dict.synonyms', 'Synonyms & related')) + '</span>' +
           '<div class="dict-synonyms" role="list">' +
             uniqueSynonyms.map(syn => (
               '<button type="button" class="dict-chip" role="listitem" data-dict-phrase="' + escapeHtml(syn) + '">' +
@@ -172,12 +190,17 @@
 
     const extraExamplesHtml = extraExamples.length > 0
       ? '<div class="dict-examples-section">' +
-          '<span class="dict-section-label">Examples</span>' +
+          '<span class="dict-section-label">' + escapeHtml(t('dict.examples', 'Examples')) + '</span>' +
           '<ul class="dict-examples-list">' +
             extraExamples.map(ex => '<li class="dict-example">“' + escapeHtml(ex) + '”</li>').join('') +
           '</ul>' +
         '</div>'
       : '';
+
+    state.lastEntryData = data;
+    state.lastEntryWord = fallbackWord;
+    state.lastEntryLang = lang;
+    const pronounceLabel = escapeHtml(t('dict.pronounce', 'Pronounce {word}', { word }));
 
     state.containerEl.innerHTML =
       '<article class="dictionary-card" lang="' + escapeHtml(effectiveLang) + '" aria-label="Dictionary entry for ' + escapeHtml(word) + '">' +
@@ -186,7 +209,7 @@
             '<h3 class="dict-word">' + escapeHtml(word) + '</h3>' +
             phoneticHtml +
           '</div>' +
-          '<button type="button" class="icon-btn dict-speak-btn" aria-label="Pronounce ' + escapeHtml(word) + '" title="Pronounce ' + escapeHtml(word) + '">' +
+          '<button type="button" class="icon-btn dict-speak-btn" aria-label="' + pronounceLabel + '" title="' + pronounceLabel + '">' +
             '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">' +
               '<path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/>' +
             '</svg>' +
@@ -234,6 +257,16 @@
       state.lastQueryKey = '';
       abortPending();
       renderIdle();
+      if (!state.i18nBound && global.LingoI18n && typeof global.LingoI18n.onChange === 'function') {
+        state.i18nBound = true;
+        global.LingoI18n.onChange(() => {
+          if (state.lastEntryData) {
+            renderEntry(state.lastEntryData, state.lastEntryWord, state.lastEntryLang);
+          } else if (state.containerEl && state.containerEl.querySelector('.dictionary-idle')) {
+            renderIdle();
+          }
+        });
+      }
     } catch (err) {
       console.warn('LingoDictionary init error:', err);
     }

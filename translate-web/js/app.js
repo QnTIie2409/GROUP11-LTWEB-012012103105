@@ -148,8 +148,11 @@ function filterLanguages(list, query, excludeAuto = false) {
   return base.filter(lang => {
     const nameNorm = normalizeSearchText(lang.name);
     const nativeNorm = normalizeSearchText(lang.nativeName);
+    const uiName = (typeof window !== 'undefined' && window.LingoI18n && typeof window.LingoI18n.getLanguageName === 'function')
+      ? normalizeSearchText(window.LingoI18n.getLanguageName(lang.code))
+      : '';
     const codeNorm = lang.code.toLowerCase();
-    return nameNorm.includes(q) || nativeNorm.includes(q) || codeNorm.includes(q);
+    return nameNorm.includes(q) || nativeNorm.includes(q) || (uiName && uiName.includes(q)) || codeNorm.includes(q);
   });
 }
 
@@ -199,6 +202,8 @@ class GoogleTranslateApp {
     this.defaultStarterPhrases = [...DEFAULT_STARTER_PHRASES];
     this._lastDictionaryQuery = '';
     this._activeContextLang = 'en';
+    this._lastContextData = null;
+    this._lastRelatedWord = '';
     this._voiceBaseText = '';
     this.currentUtterance = null;
     this.currentSpeakingBtn = null;
@@ -568,7 +573,7 @@ class GoogleTranslateApp {
           i18nInit.catch(err => console.warn('LingoI18n async init error:', err));
         }
         if (typeof window.LingoI18n.onChange === 'function') {
-          window.LingoI18n.onChange(() => this._syncTextAreaLangAttributes());
+          window.LingoI18n.onChange(() => this._handleUiLangChange());
         }
       } catch (err) {
         console.warn('LingoI18n init error:', err);
@@ -1080,7 +1085,7 @@ class GoogleTranslateApp {
         <svg class="history-empty-icon" viewBox="0 0 24 24" width="48" height="48" fill="currentColor" aria-hidden="true">
           <path d="M13 3a9 9 0 0 0-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42A8.954 8.954 0 0 0 13 21a9 9 0 0 0 0-18zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z"/>
         </svg>
-        <span>${filter === 'starred' ? 'Chưa có bản dịch nào được gắn sao' : 'Chưa có lịch sử dịch'}</span>
+        <span>${filter === 'starred' ? this._t('history.emptyStarred', 'Chưa có bản dịch nào được gắn sao') : this._t('history.empty', 'Chưa có lịch sử dịch')}</span>
       `;
       container.appendChild(emptyDiv);
       return;
@@ -1093,14 +1098,17 @@ class GoogleTranslateApp {
       card.setAttribute('tabindex', '0');
       card.dataset.id = item.id;
 
-      const sourceLangName = (getLanguageByCode && getLanguageByCode(item.sourceLang)?.name) || item.sourceLang;
-      const targetLangName = (getLanguageByCode && getLanguageByCode(item.targetLang)?.name) || item.targetLang;
+      const sourceLangName = this._getLangName(item.sourceLang);
+      const targetLangName = this._getLangName(item.targetLang);
+      const starTitle = item.starred ? this._t('panel.unstarBtn', 'Bỏ lưu bản dịch') : this._t('panel.starBtn', 'Lưu bản dịch');
+      const deleteTitle = this._t('history.deleteBtn', 'Xóa');
+      const deleteAria = this._t('history.deleteAria', 'Xóa khỏi lịch sử');
 
       card.innerHTML = `
         <div class="history-header">
           <span class="history-lang-pair">${escapeHtml(sourceLangName)} → ${escapeHtml(targetLangName)}</span>
           <div class="history-actions">
-            <button type="button" class="icon-btn star-btn ${item.starred ? 'active' : ''}" data-action="star" title="${item.starred ? 'Bỏ lưu' : 'Lưu bản dịch'}" aria-label="${item.starred ? 'Bỏ lưu' : 'Lưu bản dịch'}">
+            <button type="button" class="icon-btn star-btn ${item.starred ? 'active' : ''}" data-action="star" title="${escapeHtml(starTitle)}" aria-label="${escapeHtml(starTitle)}">
               <svg class="star-icon-outline" viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
                 <path d="M22 9.24l-7.19-.62L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21 12 17.27 18.18 21l-1.63-7.03L22 9.24zM12 15.4l-3.76 2.27 1-4.28-3.32-2.88 4.38-.38L12 6.1l1.71 4.04 4.38.38-3.32 2.88 1 4.28M12 15.4z"/>
               </svg>
@@ -1108,7 +1116,7 @@ class GoogleTranslateApp {
                 <path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/>
               </svg>
             </button>
-            <button type="button" class="icon-btn delete-btn" data-action="delete" title="Xóa" aria-label="Xóa khỏi lịch sử">
+            <button type="button" class="icon-btn delete-btn" data-action="delete" title="${escapeHtml(deleteTitle)}" aria-label="${escapeHtml(deleteAria)}">
               <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
                 <path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/>
               </svg>
@@ -1156,7 +1164,7 @@ class GoogleTranslateApp {
     this.renderHistoryList();
     this.updateStarBtnState();
     this._refreshFlashcards();
-    this.showToast(item.starred ? 'Đã lưu bản dịch' : 'Đã xóa khỏi danh sách đã lưu');
+    this.showToast(item.starred ? this._t('history.savedToast', 'Đã lưu bản dịch') : this._t('history.unsavedToast', 'Đã xóa khỏi danh sách đã lưu'));
   }
 
   unstarHistoryItem(id) {
@@ -1166,7 +1174,7 @@ class GoogleTranslateApp {
     const pending = this._postHistoryAction({ action: 'star', id: item.id, starred: false });
     this.renderHistoryList();
     this.updateStarBtnState();
-    this.showToast('Đã xóa khỏi danh sách đã lưu');
+    this.showToast(this._t('history.unsavedToast', 'Đã xóa khỏi danh sách đã lưu'));
     return pending;
   }
 
@@ -1180,7 +1188,7 @@ class GoogleTranslateApp {
 
   clearHistory() {
     if (typeof window !== 'undefined' && window.confirm) {
-      const ok = window.confirm('Bạn có chắc chắn muốn xóa toàn bộ lịch sử dịch không?');
+      const ok = window.confirm(this._t('history.confirmClear', 'Bạn có chắc chắn muốn xóa toàn bộ lịch sử dịch không?'));
       if (!ok) return;
     }
 
@@ -1189,7 +1197,7 @@ class GoogleTranslateApp {
     this.renderHistoryList();
     this.updateStarBtnState();
     this._refreshFlashcards();
-    this.showToast('Đã xóa toàn bộ lịch sử');
+    this.showToast(this._t('history.clearedToast', 'Đã xóa toàn bộ lịch sử'));
   }
 
   loadHistoryItem(item) {
@@ -1249,7 +1257,7 @@ class GoogleTranslateApp {
     if (!starBtn) return;
     const isStarred = this.isCurrentTranslationStarred();
     starBtn.classList.toggle('active', isStarred);
-    starBtn.title = isStarred ? 'Bỏ lưu bản dịch' : 'Lưu bản dịch';
+    starBtn.title = isStarred ? this._t('panel.unstarBtn', 'Bỏ lưu bản dịch') : this._t('panel.starBtn', 'Lưu bản dịch');
     starBtn.setAttribute('aria-label', starBtn.title);
   }
 
@@ -1295,7 +1303,68 @@ class GoogleTranslateApp {
       this.renderHistoryList();
     }
     this._refreshFlashcards();
-    this.showToast(match.starred ? 'Đã lưu bản dịch' : 'Đã xóa khỏi danh sách đã lưu');
+    this.showToast(match.starred ? this._t('history.savedToast', 'Đã lưu bản dịch') : this._t('history.unsavedToast', 'Đã xóa khỏi danh sách đã lưu'));
+  }
+
+  _t(key, fallback, params) {
+    if (typeof window !== 'undefined' && window.LingoI18n && typeof window.LingoI18n.t === 'function') {
+      return window.LingoI18n.t(key, fallback, params);
+    }
+    return fallback !== undefined ? fallback : key;
+  }
+
+  _getLangName(code) {
+    if (typeof window !== 'undefined' && window.LingoI18n && typeof window.LingoI18n.getLanguageName === 'function') {
+      return window.LingoI18n.getLanguageName(code);
+    }
+    const lang = getLanguageByCode ? getLanguageByCode(code) : null;
+    return lang ? lang.name : (code === 'auto' ? 'Phát hiện ngôn ngữ' : code);
+  }
+
+  _handleUiLangChange() {
+    this._syncTextAreaLangAttributes();
+    this.renderTabs();
+    this.renderHistoryList();
+    this.updateStarBtnState();
+
+    if (this.state.detectedLang && this.dom.detectedLangBadge && !this.dom.detectedLangBadge.classList.contains('hidden')) {
+      const langName = this._getLangName(this.state.detectedLang);
+      this.dom.detectedLangBadge.textContent = this._t('panel.detected', `Đã phát hiện: ${langName}`, { lang: langName });
+    }
+
+    if (this.spotlightData && this.dom.selectionSpotlight && !this.dom.selectionSpotlight.classList.contains('hidden')) {
+      this._renderSelectionSpotlight(this.spotlightData);
+    }
+
+    if (
+      this._lastRelatedWord &&
+      this.dom.phraseSubtitle &&
+      this.dom.resetPhrasesBtn &&
+      !this.dom.resetPhrasesBtn.classList.contains('hidden')
+    ) {
+      this.dom.phraseSubtitle.textContent = this._t('phrase.relatedTo', `Cụm từ & đoạn văn liên quan đến “${this._lastRelatedWord}”`, { word: this._lastRelatedWord });
+    }
+
+    if (
+      this._lastContextData &&
+      this.dom.contextPassageCard &&
+      !this.dom.contextPassageCard.classList.contains('hidden')
+    ) {
+      this._renderContextPassageCard(
+        this._lastContextData.paragraph,
+        this._lastContextData.word,
+        this._lastContextData.lang
+      );
+    }
+
+    if (this.state.activePicker) {
+      if (this.dom.languageSearch) {
+        this.dom.languageSearch.placeholder = this.state.activePicker === 'source'
+          ? this._t('lang.searchSource', 'Tìm kiếm ngôn ngữ nguồn...')
+          : this._t('lang.searchTarget', 'Tìm kiếm ngôn ngữ đích...');
+      }
+      this.renderModalLanguages(this.dom.languageSearch ? this.dom.languageSearch.value : '');
+    }
   }
 
 
@@ -1339,8 +1408,7 @@ class GoogleTranslateApp {
 
     container.innerHTML = '';
     this.sourceTabs.forEach(code => {
-      const lang = getLanguageByCode ? getLanguageByCode(code) : null;
-      const name = lang ? lang.name : (code === 'auto' ? 'Phát hiện ngôn ngữ' : code);
+      const name = this._getLangName(code);
       const isActive = this.state.sourceLang === code;
 
       const btn = document.createElement('button');
@@ -1370,8 +1438,7 @@ class GoogleTranslateApp {
 
     container.innerHTML = '';
     this.targetTabs.forEach(code => {
-      const lang = getLanguageByCode ? getLanguageByCode(code) : null;
-      const name = lang ? lang.name : code;
+      const name = this._getLangName(code);
       const isActive = this.state.targetLang === code;
 
       const btn = document.createElement('button');
@@ -1439,7 +1506,9 @@ class GoogleTranslateApp {
 
     if (d.languageSearch) {
       d.languageSearch.value = '';
-      d.languageSearch.placeholder = pickerType === 'source' ? 'Tìm kiếm ngôn ngữ nguồn...' : 'Tìm kiếm ngôn ngữ đích...';
+      d.languageSearch.placeholder = pickerType === 'source'
+        ? this._t('lang.searchSource', 'Tìm kiếm ngôn ngữ nguồn...')
+        : this._t('lang.searchTarget', 'Tìm kiếm ngôn ngữ đích...');
       d.languageSearch.focus();
     }
 
@@ -1476,7 +1545,7 @@ class GoogleTranslateApp {
       emptyDiv.style.textAlign = 'center';
       emptyDiv.style.padding = '32px 16px';
       emptyDiv.style.color = 'var(--text-tertiary)';
-      emptyDiv.textContent = 'Không tìm thấy ngôn ngữ phù hợp';
+      emptyDiv.textContent = this._t('lang.noResults', 'Không tìm thấy ngôn ngữ phù hợp');
       listContainer.appendChild(emptyDiv);
       return;
     }
@@ -1490,8 +1559,9 @@ class GoogleTranslateApp {
       btn.setAttribute('role', 'option');
       btn.setAttribute('aria-selected', isSelected ? 'true' : 'false');
 
+      const displayLangName = this._getLangName(lang.code);
       btn.innerHTML = `
-        <span class="language-name">${escapeHtml(lang.name)}</span>
+        <span class="language-name">${escapeHtml(displayLangName)}</span>
         <span class="language-native">${escapeHtml(lang.nativeName)}</span>
       `;
 
@@ -1744,13 +1814,15 @@ class GoogleTranslateApp {
       toLang
     };
 
+    const closeLabel = escapeHtml(this._t('panel.closeBtn', 'Đóng'));
+    const closeAria = escapeHtml(this._t('spotlight.close', 'Đóng dịch nhanh'));
     spotlightEl.innerHTML =
       '<div class="spotlight-inner spotlight-loading">' +
-        '<span class="spotlight-badge">Đang chọn</span>' +
+        '<span class="spotlight-badge">' + escapeHtml(this._t('spotlight.badge', 'Đang chọn')) + '</span>' +
         '<span class="spotlight-word">' + escapeHtml(selected) + '</span>' +
         '<span class="spotlight-arrow" aria-hidden="true">→</span>' +
-        '<span class="spotlight-status">Đang dịch...</span>' +
-        '<button type="button" class="icon-btn spotlight-close-btn" data-spotlight-action="close" title="Đóng" aria-label="Đóng dịch nhanh">×</button>' +
+        '<span class="spotlight-status">' + escapeHtml(this._t('spotlight.translating', 'Đang dịch...')) + '</span>' +
+        '<button type="button" class="icon-btn spotlight-close-btn" data-spotlight-action="close" title="' + closeLabel + '" aria-label="' + closeAria + '">×</button>' +
       '</div>';
     spotlightEl.classList.remove('hidden');
     spotlightEl.removeAttribute('hidden');
@@ -1797,12 +1869,14 @@ class GoogleTranslateApp {
         this._lookupWordImmediate(selected, fallbackLang);
       }
       console.warn('Selection spotlight translation error:', err);
+      const errCloseLabel = escapeHtml(this._t('panel.closeBtn', 'Đóng'));
+      const errCloseAria = escapeHtml(this._t('spotlight.close', 'Đóng dịch nhanh'));
       spotlightEl.innerHTML =
         '<div class="spotlight-inner spotlight-error">' +
-          '<span class="spotlight-badge">Đang chọn</span>' +
+          '<span class="spotlight-badge">' + escapeHtml(this._t('spotlight.badge', 'Đang chọn')) + '</span>' +
           '<span class="spotlight-word">' + escapeHtml(selected) + '</span>' +
-          '<span class="spotlight-status">Không thể dịch nhanh từ này.</span>' +
-          '<button type="button" class="icon-btn spotlight-close-btn" data-spotlight-action="close" title="Đóng" aria-label="Đóng dịch nhanh">×</button>' +
+          '<span class="spotlight-status">' + escapeHtml(this._t('spotlight.error', 'Không thể dịch nhanh từ này.')) + '</span>' +
+          '<button type="button" class="icon-btn spotlight-close-btn" data-spotlight-action="close" title="' + errCloseLabel + '" aria-label="' + errCloseAria + '">×</button>' +
         '</div>';
       this._bindSpotlightCloseOnly(spotlightEl);
     }
@@ -1831,24 +1905,31 @@ class GoogleTranslateApp {
         '<path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/>' +
       '</svg>';
 
+    const speakSrcLabel = escapeHtml(this._t('spotlight.speakSource', 'Nghe từ đang chọn'));
+    const speakTgtLabel = escapeHtml(this._t('spotlight.speakTarget', 'Nghe nghĩa'));
+    const saveText = escapeHtml(isAlreadyStarred ? this._t('spotlight.saved', '★ Đã lưu') : this._t('spotlight.save', '☆ Lưu từ'));
+    const soloText = escapeHtml(this._t('spotlight.translateSolo', 'Dịch riêng'));
+    const closeTitle = escapeHtml(this._t('panel.closeBtn', 'Đóng'));
+    const closeAriaLabel = escapeHtml(this._t('spotlight.close', 'Đóng dịch nhanh'));
+
     spotlightEl.innerHTML =
       '<div class="spotlight-inner">' +
         '<div class="spotlight-pair">' +
-          '<span class="spotlight-badge">Đang chọn</span>' +
+          '<span class="spotlight-badge">' + escapeHtml(this._t('spotlight.badge', 'Đang chọn')) + '</span>' +
           '<span class="spotlight-term">' +
             '<strong class="spotlight-word">' + escapeHtml(selected) + '</strong>' +
-            '<button type="button" class="icon-btn spotlight-speak-btn" data-spotlight-speak="source" title="Nghe từ đang chọn" aria-label="Nghe từ đang chọn">' + speakerSvg + '</button>' +
+            '<button type="button" class="icon-btn spotlight-speak-btn" data-spotlight-speak="source" title="' + speakSrcLabel + '" aria-label="' + speakSrcLabel + '">' + speakerSvg + '</button>' +
           '</span>' +
           '<span class="spotlight-arrow" aria-hidden="true">→</span>' +
           '<span class="spotlight-term">' +
             '<span class="spotlight-translation">' + escapeHtml(translated) + '</span>' +
-            '<button type="button" class="icon-btn spotlight-speak-btn" data-spotlight-speak="target" title="Nghe nghĩa" aria-label="Nghe nghĩa">' + speakerSvg + '</button>' +
+            '<button type="button" class="icon-btn spotlight-speak-btn" data-spotlight-speak="target" title="' + speakTgtLabel + '" aria-label="' + speakTgtLabel + '">' + speakerSvg + '</button>' +
           '</span>' +
         '</div>' +
         '<div class="spotlight-actions">' +
-          '<button type="button" class="spotlight-action-btn spotlight-save-btn' + (isAlreadyStarred ? ' saved' : '') + '" data-spotlight-action="save">' + (isAlreadyStarred ? '★ Đã lưu' : '☆ Lưu từ') + '</button>' +
-          '<button type="button" class="spotlight-action-btn spotlight-solo-btn" data-spotlight-action="solo">Dịch riêng</button>' +
-          '<button type="button" class="icon-btn spotlight-close-btn" data-spotlight-action="close" title="Đóng" aria-label="Đóng dịch nhanh">×</button>' +
+          '<button type="button" class="spotlight-action-btn spotlight-save-btn' + (isAlreadyStarred ? ' saved' : '') + '" data-spotlight-action="save">' + saveText + '</button>' +
+          '<button type="button" class="spotlight-action-btn spotlight-solo-btn" data-spotlight-action="solo">' + soloText + '</button>' +
+          '<button type="button" class="icon-btn spotlight-close-btn" data-spotlight-action="close" title="' + closeTitle + '" aria-label="' + closeAriaLabel + '">×</button>' +
         '</div>' +
       '</div>';
 
@@ -1876,8 +1957,8 @@ class GoogleTranslateApp {
           starred: true
         });
         saveBtn.classList.add('saved');
-        saveBtn.textContent = '★ Đã lưu';
-        this.showToast('Đã lưu từ vào lịch sử & Flashcards');
+        saveBtn.textContent = this._t('spotlight.saved', '★ Đã lưu');
+        this.showToast(this._t('spotlight.savedToast', 'Đã lưu từ vào lịch sử & Flashcards'));
       });
     }
 
@@ -2047,8 +2128,9 @@ class GoogleTranslateApp {
     }
 
     if (phrases.length > 0 && d.phraseList) {
+      this._lastRelatedWord = cleanWord;
       if (d.phraseSubtitle) {
-        d.phraseSubtitle.textContent = `Cụm từ & đoạn văn liên quan đến “${cleanWord}”`;
+        d.phraseSubtitle.textContent = this._t('phrase.relatedTo', `Cụm từ & đoạn văn liên quan đến “${cleanWord}”`, { word: cleanWord });
       }
       if (d.resetPhrasesBtn) {
         d.resetPhrasesBtn.classList.remove('hidden');
@@ -2078,18 +2160,13 @@ class GoogleTranslateApp {
     const card = this.dom.contextPassageCard;
     if (!card) return;
 
+    this._lastContextData = { paragraph, word, lang };
     const contextLang = (lang && lang !== 'auto')
       ? String(lang).trim()
       : (this._activeContextLang || this._inferLanguageFromText(paragraph) || 'en');
     const passageSeq = ++this.contextPassageSeq;
     const highlightedHtml = this._highlightWordInPassage(paragraph, word);
     const inlineTargetLang = this._resolveOppositeLang(contextLang);
-    const targetLangObj = getLanguageByCode
-      ? (getLanguageByCode(inlineTargetLang) || (inlineTargetLang === 'zh' ? getLanguageByCode('zh-CN') : null))
-      : null;
-    const targetLangLabel = targetLangObj
-      ? `Bản dịch ${targetLangObj.name}`
-      : `Bản dịch (${inlineTargetLang})`;
 
     const i18n = typeof window !== 'undefined' ? window.LingoI18n : null;
     if (i18n && typeof i18n.ensureFont === 'function') {
@@ -2097,15 +2174,20 @@ class GoogleTranslateApp {
       i18n.ensureFont(inlineTargetLang);
     }
 
+    const badgeText = this._t('context.badge', `Đoạn văn ngữ cảnh · ${word}`, { word });
+    const listenText = this._t('context.listen', 'Nghe đoạn văn');
+    const translateMainText = this._t('context.translateMain', 'Dịch đoạn văn này →');
+    const translateInlineText = this._t('context.translateInline', 'Dịch nhanh bên dưới');
+
     card.innerHTML =
       '<div class="context-passage-header">' +
-        '<span class="context-passage-badge">Đoạn văn ngữ cảnh · ' + escapeHtml(word) + '</span>' +
+        '<span class="context-passage-badge">' + escapeHtml(badgeText) + '</span>' +
       '</div>' +
       '<p class="context-passage-text" lang="' + escapeHtml(contextLang) + '">' + highlightedHtml + '</p>' +
       '<div class="context-passage-actions">' +
-        '<button type="button" class="context-passage-btn" data-passage-action="speak">🔊 Nghe đoạn văn</button>' +
-        '<button type="button" class="context-passage-btn context-passage-btn-primary" data-passage-action="translate-main">Dịch đoạn văn này →</button>' +
-        '<button type="button" class="context-passage-btn" data-passage-action="translate-inline">Dịch nhanh bên dưới</button>' +
+        '<button type="button" class="context-passage-btn" data-passage-action="speak">🔊 ' + escapeHtml(listenText) + '</button>' +
+        '<button type="button" class="context-passage-btn context-passage-btn-primary" data-passage-action="translate-main">' + escapeHtml(translateMainText) + '</button>' +
+        '<button type="button" class="context-passage-btn" data-passage-action="translate-inline">' + escapeHtml(translateInlineText) + '</button>' +
       '</div>' +
       '<div class="context-passage-inline hidden" hidden></div>';
 
@@ -2132,15 +2214,13 @@ class GoogleTranslateApp {
         if (!translator) return;
         const srcLang = this._activeContextLang || contextLang;
         const tgtLang = this._resolveOppositeLang(srcLang);
-        const tgtObj = getLanguageByCode
-          ? (getLanguageByCode(tgtLang) || (tgtLang === 'zh' ? getLanguageByCode('zh-CN') : null))
-          : null;
-        const tgtLabel = tgtObj ? `Bản dịch ${tgtObj.name}` : `Bản dịch (${tgtLang})`;
+        const tgtName = this._getLangName(tgtLang === 'zh' ? 'zh-CN' : tgtLang);
+        const tgtLabel = this._t('context.translationLabel', `Bản dịch ${tgtName}`, { lang: tgtName });
 
         translateInlineBtn.disabled = true;
         inlineBox.innerHTML =
           '<span class="context-passage-inline-label">' + escapeHtml(tgtLabel) + '</span>' +
-          '<p class="context-passage-inline-text">Đang dịch đoạn văn...</p>';
+          '<p class="context-passage-inline-text">' + escapeHtml(this._t('context.translating', 'Đang dịch đoạn văn...')) + '</p>';
         inlineBox.classList.remove('hidden');
         inlineBox.removeAttribute('hidden');
 
@@ -2151,7 +2231,7 @@ class GoogleTranslateApp {
           if (!translatedText) {
             inlineBox.innerHTML =
               '<span class="context-passage-inline-label">' + escapeHtml(tgtLabel) + '</span>' +
-              '<p class="context-passage-inline-text">Không có kết quả dịch.</p>';
+              '<p class="context-passage-inline-text">' + escapeHtml(this._t('context.noResult', 'Không có kết quả dịch.')) + '</p>';
             return;
           }
           inlineBox.innerHTML = '';
@@ -2173,7 +2253,7 @@ class GoogleTranslateApp {
           }
           inlineBox.innerHTML =
             '<span class="context-passage-inline-label">' + escapeHtml(tgtLabel) + '</span>' +
-            '<p class="context-passage-inline-text">Không thể dịch đoạn văn lúc này.</p>';
+            '<p class="context-passage-inline-text">' + escapeHtml(this._t('context.error', 'Không thể dịch đoạn văn lúc này.')) + '</p>';
         } finally {
           translateInlineBtn.disabled = false;
         }
@@ -2183,6 +2263,7 @@ class GoogleTranslateApp {
 
   _hideContextPassageCard() {
     this.contextPassageSeq += 1;
+    this._lastContextData = null;
     if (
       this.contextTranslationService &&
       this.contextTranslationService !== this.translationService &&
@@ -2201,6 +2282,7 @@ class GoogleTranslateApp {
   _restorePhraseListOnly() {
     const d = this.dom;
     if (!d) return;
+    this._lastRelatedWord = '';
     if (d.phraseSubtitle) {
       const subtitleText = (typeof window !== 'undefined' && window.LingoI18n && typeof window.LingoI18n.t === 'function')
         ? window.LingoI18n.t('phrase.subtitle', DEFAULT_PHRASE_SUBTITLE)
@@ -2392,10 +2474,9 @@ class GoogleTranslateApp {
       // Handle detected language badge when sourceLang is 'auto'
       if (this.state.sourceLang === 'auto' && result.detectedLang) {
         this.state.detectedLang = result.detectedLang;
-        const langObj = getLanguageByCode ? getLanguageByCode(result.detectedLang) : null;
-        const langName = langObj ? langObj.name : result.detectedLang;
+        const langName = this._getLangName(result.detectedLang);
         if (this.dom.detectedLangBadge) {
-          this.dom.detectedLangBadge.textContent = `Đã phát hiện: ${langName}`;
+          this.dom.detectedLangBadge.textContent = this._t('panel.detected', `Đã phát hiện: ${langName}`, { lang: langName });
           this.dom.detectedLangBadge.classList.remove('hidden');
         }
         const st = this.dom.sourceText;
@@ -2435,7 +2516,7 @@ class GoogleTranslateApp {
       }
 
       console.error('Translation error:', err);
-      this.showToast('Không thể kết nối máy chủ dịch. Vui lòng thử lại.');
+      this.showToast(this._t('toast.translateError', 'Không thể kết nối máy chủ dịch. Vui lòng thử lại.'));
     }
   }
 
@@ -2933,9 +3014,9 @@ class GoogleTranslateApp {
         document.execCommand('copy');
         document.body.removeChild(temp);
       }
-      this.showToast('Đã sao chép vào bộ nhớ tạm');
+      this.showToast(this._t('toast.copied', 'Đã sao chép vào bộ nhớ tạm'));
     } catch (err) {
-      this.showToast('Không thể sao chép văn bản');
+      this.showToast(this._t('toast.copyError', 'Không thể sao chép văn bản'));
     }
   }
 

@@ -4,6 +4,16 @@
 (function (global) {
   'use strict';
 
+  function t(key, fallback, params) {
+    if (global.LingoI18n && typeof global.LingoI18n.t === 'function') {
+      return global.LingoI18n.t(key, fallback, params);
+    }
+    if (params && typeof fallback === 'string') {
+      return fallback.replace(/\{([a-zA-Z0-9_]+)\}/g, (m, k) => (Object.prototype.hasOwnProperty.call(params, k) ? String(params[k]) : m));
+    }
+    return fallback !== undefined ? fallback : key;
+  }
+
   function escapeHtml(str) {
     if (str === null || str === undefined) return '';
     return String(str)
@@ -63,8 +73,8 @@
         '<svg class="flashcards-empty-icon" viewBox="0 0 24 24" width="48" height="48" fill="currentColor" aria-hidden="true">' +
           '<path d="M22 9.24l-7.19-.62L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21 12 17.27 18.18 21l-1.63-7.03L22 9.24zM12 15.4l-3.76 2.27 1-4.28-3.32-2.88 4.38-.38L12 6.1l1.71 4.04 4.38.38-3.32 2.88 1 4.28M12 15.4z"/>' +
         '</svg>' +
-        '<h3>No starred flashcards yet</h3>' +
-        '<p>Star any translation in the workspace or history drawer to study it as a flashcard.</p>' +
+        '<h3>' + escapeHtml(t('flashcards.emptyTitle', 'No starred flashcards yet')) + '</h3>' +
+        '<p>' + escapeHtml(t('flashcards.emptyDesc', 'Star any translation in the workspace or history drawer to study it as a flashcard.')) + '</p>' +
       '</div>';
   }
 
@@ -85,6 +95,16 @@
     const pairLabel = (srcLang === 'auto' ? 'AUTO' : srcLang.toUpperCase()) + ' → ' + tgtLang.toUpperCase();
     const flippedClass = state.isFlipped ? ' flipped' : '';
 
+    const shuffleText = escapeHtml(t('flashcards.shuffle', 'Shuffle'));
+    const unstarText = escapeHtml(t('flashcards.unstar', 'Unstar'));
+    const srcLabel = escapeHtml(t('flashcards.sourceLabel', 'Source ({lang})', { lang: srcLang.toUpperCase() }));
+    const tgtLabel = escapeHtml(t('flashcards.translationLabel', 'Translation ({lang})', { lang: tgtLang.toUpperCase() }));
+    const tapFlip = escapeHtml(t('flashcards.tapToFlip', 'Click card to flip'));
+    const tapFlipBack = escapeHtml(t('flashcards.tapToFlipBack', 'Click card to flip back'));
+    const prevText = escapeHtml(t('flashcards.prev', '← Previous'));
+    const flipText = escapeHtml(t('flashcards.flip', 'Flip card'));
+    const nextText = escapeHtml(t('flashcards.next', 'Next →'));
+
     state.bodyEl.innerHTML =
       '<div class="flashcards-study">' +
         '<div class="flashcards-toolbar">' +
@@ -93,51 +113,51 @@
             '<span class="flashcards-lang-badge">' + escapeHtml(pairLabel) + '</span>' +
           '</div>' +
           '<div class="flashcards-toolbar-actions">' +
-            '<button type="button" class="fc-btn fc-shuffle-btn" title="Shuffle flashcards" aria-label="Shuffle flashcards"' + (state.deck.length < 2 ? ' disabled' : '') + '>' +
-              'Shuffle' +
+            '<button type="button" class="fc-btn fc-shuffle-btn" title="' + shuffleText + '" aria-label="' + shuffleText + '"' + (state.deck.length < 2 ? ' disabled' : '') + '>' +
+              shuffleText +
             '</button>' +
-            '<button type="button" class="fc-btn fc-unstar-btn" title="Remove from flashcards" aria-label="Unstar and remove flashcard">' +
-              'Unstar' +
+            '<button type="button" class="fc-btn fc-unstar-btn" title="' + unstarText + '" aria-label="' + unstarText + '">' +
+              unstarText +
             '</button>' +
           '</div>' +
         '</div>' +
 
         '<div class="flashcards-stage">' +
-          '<div class="flashcard' + flippedClass + '" tabindex="0" role="button" aria-pressed="' + (state.isFlipped ? 'true' : 'false') + '" aria-label="Flashcard: click or press Space to flip">' +
+          '<div class="flashcard' + flippedClass + '" tabindex="0" role="button" aria-pressed="' + (state.isFlipped ? 'true' : 'false') + '" aria-label="' + flipText + '">' +
             '<div class="flashcard-inner">' +
               '<div class="flashcard-face flashcard-front">' +
                 '<div class="flashcard-face-header">' +
-                  '<span class="flashcard-side-label">Source (' + escapeHtml(srcLang.toUpperCase()) + ')</span>' +
-                  '<button type="button" class="icon-btn fc-speak-btn" data-side="front" title="Pronounce source text" aria-label="Pronounce source text">' +
+                  '<span class="flashcard-side-label">' + srcLabel + '</span>' +
+                  '<button type="button" class="icon-btn fc-speak-btn" data-side="front" title="' + escapeHtml(t('panel.listenSourceBtn', 'Listen')) + '" aria-label="' + escapeHtml(t('panel.listenSourceBtn', 'Listen')) + '">' +
                     '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">' +
                       '<path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/>' +
                     '</svg>' +
                   '</button>' +
                 '</div>' +
                 '<div class="flashcard-text">' + escapeHtml(item.sourceText || '') + '</div>' +
-                '<span class="flashcard-tap-hint">Click card to flip</span>' +
+                '<span class="flashcard-tap-hint">' + tapFlip + '</span>' +
               '</div>' +
 
               '<div class="flashcard-face flashcard-back">' +
                 '<div class="flashcard-face-header">' +
-                  '<span class="flashcard-side-label">Translation (' + escapeHtml(tgtLang.toUpperCase()) + ')</span>' +
-                  '<button type="button" class="icon-btn fc-speak-btn" data-side="back" title="Pronounce translation" aria-label="Pronounce translation">' +
+                  '<span class="flashcard-side-label">' + tgtLabel + '</span>' +
+                  '<button type="button" class="icon-btn fc-speak-btn" data-side="back" title="' + escapeHtml(t('panel.listenTargetBtn', 'Listen')) + '" aria-label="' + escapeHtml(t('panel.listenTargetBtn', 'Listen')) + '">' +
                     '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">' +
                       '<path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/>' +
                     '</svg>' +
                   '</button>' +
                 '</div>' +
                 '<div class="flashcard-text">' + escapeHtml(item.targetText || '') + '</div>' +
-                '<span class="flashcard-tap-hint">Click card to flip back</span>' +
+                '<span class="flashcard-tap-hint">' + tapFlipBack + '</span>' +
               '</div>' +
             '</div>' +
           '</div>' +
         '</div>' +
 
         '<div class="flashcards-controls">' +
-          '<button type="button" class="fc-btn fc-prev-btn" aria-label="Previous flashcard"' + (state.deck.length < 2 ? ' disabled' : '') + '>← Previous</button>' +
-          '<button type="button" class="fc-btn fc-flip-btn" aria-label="Flip flashcard">Flip card</button>' +
-          '<button type="button" class="fc-btn fc-next-btn" aria-label="Next flashcard"' + (state.deck.length < 2 ? ' disabled' : '') + '>Next →</button>' +
+          '<button type="button" class="fc-btn fc-prev-btn" aria-label="' + prevText + '"' + (state.deck.length < 2 ? ' disabled' : '') + '>' + prevText + '</button>' +
+          '<button type="button" class="fc-btn fc-flip-btn" aria-label="' + flipText + '">' + flipText + '</button>' +
+          '<button type="button" class="fc-btn fc-next-btn" aria-label="' + nextText + '"' + (state.deck.length < 2 ? ' disabled' : '') + '>' + nextText + '</button>' +
         '</div>' +
       '</div>';
 
@@ -179,7 +199,7 @@
     state.currentIndex = 0;
     state.isFlipped = false;
     renderStudyView();
-    toast('Đã xáo trộn thẻ học');
+    toast(t('flashcards.shuffledToast', 'Đã xáo trộn thẻ học'));
   }
 
   async function unstarCurrent(item) {
@@ -197,7 +217,7 @@
     }
     state.isFlipped = false;
     renderStudyView();
-    toast('Đã bỏ gắn sao khỏi flashcard');
+    toast(t('flashcards.unstarredToast', 'Đã bỏ gắn sao khỏi flashcard'));
   }
 
   function bindStudyEvents(item) {
@@ -330,6 +350,11 @@
         }
         if (typeof document !== 'undefined') {
           document.addEventListener('keydown', handleKeydown);
+        }
+        if (global.LingoI18n && typeof global.LingoI18n.onChange === 'function') {
+          global.LingoI18n.onChange(() => {
+            if (state.isOpen) renderStudyView();
+          });
         }
         state.bound = true;
       }
